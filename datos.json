@@ -1,0 +1,32 @@
+[
+  {
+    "titulo": "NAVE INDUSTRIAL POLÍGONO MALPICA",
+    "subtitulo": "ESTRUCTURA PESADA",
+    "imagen": "https://images.unsplash.com/photo-1580983546222-38686d183859?q=80&w=800"
+  },
+  {
+    "titulo": "ALMACÉN AGRÍCOLA EN CASETAS",
+    "subtitulo": "SECTOR PRIMARIO",
+    "imagen": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=800"
+  },
+  {
+    "titulo": "CENTRO LOGÍSTICO ZARAGOZA",
+    "subtitulo": "INGENIERÍA CIVIL",
+    "imagen": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?q=80&w=800"
+  },
+  {
+    "titulo": "NAVE GANADERA DE ALTA CAPACIDAD",
+    "subtitulo": "SECTOR PRIMARIO",
+    "imagen": "https://images.unsplash.com/photo-1500595046743-cd271d694d30?q=80&w=800"
+  },
+  {
+    "titulo": "ESTRUCTURA PARA PLANTA DESHIDRATADORA",
+    "subtitulo": "AGROINDUSTRIAL",
+    "imagen": "https://images.unsplash.com/photo-1532509774842-1e96a40ce9eb?q=80&w=800"
+  },
+  {
+    "titulo": "CUBIERTA METÁLICA PREFABRICADA",
+    "subtitulo": "MONTAJES RÁPIDOS",
+    "imagen": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?q=80&w=800"
+  }
+]

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GRAMIN | Panel CRUD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #050505; color: white; }
+        .input-gramin { width: 100%; padding: 0.8rem; background: #000; border: 1px solid #333; border-radius: 8px; color: white; margin-bottom: 1rem; outline: none; }
+        .input-gramin:focus { border-color: #e11d48; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="login-section" class="max-w-md mx-auto mt-20 bg-[#0a0a0a] p-10 rounded-3xl border border-white/10">
+        <h1 class="text-2xl font-black italic mb-6">ACCESO <span class="text-rose-600">ADMIN.</span></h1>
+        <form id="login-form">
+            <input type="email" id="email" placeholder="Correo" class="input-gramin" required>
+            <input type="password" id="password" placeholder="Contraseña" class="input-gramin" required>
+            <button type="submit" class="w-full bg-rose-600 py-3 rounded-lg font-bold uppercase tracking-widest hover:bg-white hover:text-black transition">Entrar</button>
+        </form>
+    </div>
+
+    <div id="dashboard-section" class="max-w-4xl mx-auto hidden">
+        <div class="flex justify-between items-center mb-10">
+            <h2 class="text-3xl font-black italic uppercase">Panel <span class="text-rose-600">CRUD.</span></h2>
+            <button id="btn-logout" class="bg-white/10 px-4 py-2 rounded-full text-xs font-bold uppercase">Cerrar Sesión</button>
+        </div>
+
+        <div class="bg-[#0a0a0a] p-8 rounded-3xl border border-white/10 mb-10">
+            <h3 id="form-title" class="text-rose-600 font-bold mb-4 uppercase text-xs tracking-widest">Añadir Nuevo Proyecto</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" id="p-titulo" placeholder="Título (ej: Nave Industrial)" class="input-gramin">
+                <input type="text" id="p-subtitulo" placeholder="Subtítulo (ej: Cuarte de Huerva)" class="input-gramin">
+                <input type="text" id="p-url" placeholder="URL de la imagen" class="input-gramin">
+            </div>
+            <button id="btn-save" class="bg-white text-black px-6 py-3 rounded-xl font-bold uppercase text-xs hover:bg-rose-600 hover:text-white transition w-full md:w-auto">Guardar en Base de Datos</button>
+            <button id="btn-cancel" class="hidden bg-white/5 text-white px-6 py-3 rounded-xl font-bold uppercase text-xs hover:bg-white/10 transition w-full md:w-auto ml-2">Cancelar</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4" id="lista-proyectos">
+            </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDUk3YGdUduFvLpuTRZC8z2zzO3_wenpY0",
+            authDomain: "gramin-tfg.firebaseapp.com",
+            projectId: "gramin-tfg",
+            storageBucket: "gramin-tfg.firebasestorage.app",
+            messagingSenderId: "755150383090",
+            appId: "1:755150383090:web:b14e756c5ede0c191d2d6b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let editMode = false;
+        let editId = null;
+
+        // LOGIN / LOGOUT
+        const loginForm = document.getElementById('login-form');
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            signInWithEmailAndPassword(auth, document.getElementById('email').value, document.getElementById('password').value);
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('dashboard-section').classList.remove('hidden');
+                cargarProyectos();
+            } else {
+                document.getElementById('login-section').classList.remove('hidden');
+                document.getElementById('dashboard-section').classList.add('hidden');
+            }
+        });
+
+        // GUARDAR / ACTUALIZAR
+        document.getElementById('btn-save').addEventListener('click', async () => {
+            const titulo = document.getElementById('p-titulo').value;
+            const subtitulo = document.getElementById('p-subtitulo').value;
+            const url = document.getElementById('p-url').value;
+
+            if(!titulo || !url) return alert("El título y la URL son obligatorios");
+
+            if (!editMode) {
+                // CREAR
+                await addDoc(collection(db, "proyectos"), { titulo, subtitulo, url });
+                alert("¡Proyecto creado!");
+            } else {
+                // ACTUALIZAR (UPDATE)
+                await updateDoc(doc(db, "proyectos", editId), { titulo, subtitulo, url });
+                alert("¡Proyecto actualizado!");
+                resetForm();
+            }
+            limpiarInputs();
+        });
+
+        // CANCELAR EDICIÓN
+        document.getElementById('btn-cancel').addEventListener('click', resetForm);
+
+        function cargarProyectos() {
+            onSnapshot(collection(db, "proyectos"), (snapshot) => {
+                const lista = document.getElementById('lista-proyectos');
+                lista.innerHTML = '';
+                snapshot.forEach((proyecto) => {
+                    const data = proyecto.data();
+                    lista.innerHTML += `
+                        <div class="bg-white/5 p-4 rounded-2xl flex justify-between items-center border border-white/5">
+                            <div class="flex items-center gap-4">
+                                <img src="${data.url}" class="w-12 h-12 rounded-lg object-cover">
+                                <div>
+                                    <p class="font-bold text-sm">${data.titulo}</p>
+                                    <p class="text-xs text-slate-500">${data.subtitulo}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="prepararEdicion('${proyecto.id}', '${data.titulo}', '${data.subtitulo}', '${data.url}')" class="text-blue-400 font-bold text-xs uppercase px-2 hover:text-white transition">Editar</button>
+                                <button onclick="borrarProyecto('${proyecto.id}')" class="text-rose-600 font-bold text-xs uppercase px-2 hover:text-white transition">Borrar</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // PREPARAR PARA EDITAR
+        window.prepararEdicion = (id, titulo, subtitulo, url) => {
+            editMode = true;
+            editId = id;
+            document.getElementById('p-titulo').value = titulo;
+            document.getElementById('p-subtitulo').value = subtitulo;
+            document.getElementById('p-url').value = url;
+            
+            document.getElementById('form-title').innerText = "Editando Proyecto";
+            document.getElementById('btn-save').innerText = "Actualizar Cambios";
+            document.getElementById('btn-save').classList.replace('bg-white', 'bg-rose-600');
+            document.getElementById('btn-save').classList.replace('text-black', 'text-white');
+            document.getElementById('btn-cancel').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.borrarProyecto = async (id) => {
+            if(confirm("¿Seguro que quieres borrar esta obra?")) {
+                await deleteDoc(doc(db, "proyectos", id));
+            }
+        }
+
+        function resetForm() {
+            editMode = false;
+            editId = null;
+            document.getElementById('form-title').innerText = "Añadir Nuevo Proyecto";
+            document.getElementById('btn-save').innerText = "Guardar en Base de Datos";
+            document.getElementById('btn-save').classList.replace('bg-rose-600', 'bg-white');
+            document.getElementById('btn-save').classList.replace('text-white', 'text-black');
+            document.getElementById('btn-cancel').classList.add('hidden');
+            limpiarInputs();
+        }
+
+        function limpiarInputs() {
+            document.getElementById('p-titulo').value = '';
+            document.getElementById('p-subtitulo').value = '';
+            document.getElementById('p-url').value = '';
+        }
+    </script>
+</body>
+</html>
